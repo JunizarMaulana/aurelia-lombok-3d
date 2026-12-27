@@ -51,6 +51,26 @@ export function makeMaterials(envOut, envIn) {
   std('tiang', dark, 1.6, { bumpScale: 1.6 });
   std('plester', plaster, 2.2, { bumpScale: 1.2 });
   std('batu', stone, 1.6, { bumpScale: 5 });
+  // batu fasad: diterangi lampu sorot dari bawah tiap lantai (dihitung di shader, tanpa lampu tambahan)
+  const sorot = (m) => { m.onBeforeCompile = (s) => {
+    s.uniforms.uSorot = U.uSorot;
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW; varying vec3 vN;').replace('#include <project_vertex>', '#include <project_vertex>\nvW = (modelMatrix * vec4(transformed, 1.0)).xyz; vN = normal;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vW; varying vec3 vN; uniform float uSorot;').replace('#include <opaque_fragment>', `
+      if (uSorot > 0.0) {
+        float lt = vW.y < 3.4 ? 0.0 : (vW.y < 6.9 ? 3.45 : 6.95), dy = max(vW.y - lt, 0.0), q = abs(vN.z) > 0.5 ? vW.x : vW.z;
+        float dx = abs(mod(q + 1.25, 2.5) - 1.25), sb = 0.24 + dy * 0.26;
+        float naik = exp(-dx * dx / (sb * sb)) * exp(-dy * 0.52) * smoothstep(0.0, 0.25, dy) * 1.5;
+        float turun = exp(-max(lt + 3.3 - vW.y, 0.0) * 1.1) * 0.20;
+        float arah = vN.z > 0.5 ? 1.0 : (abs(vN.x) > 0.5 ? 0.6 : (vN.y < -0.5 ? 0.9 : 0.14));
+        outgoingLight += diffuseColor.rgb * vec3(1.0, 0.56, 0.23) * (naik + turun + 0.05) * arah * uSorot * step(-6.0, vW.z);
+      }
+      #include <opaque_fragment>`);
+  }; m.customProgramCacheKey = () => 'sorot'; return m; };
+  sorot(std('fasad', X.ashlar(), 3.2, { bumpScale: 2.2 }));
+  sorot(std('trim', X.slab([0.80, 0.735, 0.62], 0.74), 1.6, { bumpScale: 0.9 }));
+  std('besi', metal, 0.5, { metalness: 0.5, color: 0x2a2622, envMapIntensity: 0.6 });
+  std('kusen', metal, 0.5, { metalness: 0.5, color: 0x3a2c20, envMapIntensity: 0.6 });
+  const hangat = std('hangat', plaster, 2.4, { inside: true, emissive: 0xff9440, emissiveIntensity: 0.6, cast: false }); hangat.emissiveMap = plaster.map;
   std('paving', lime, 1.3, { bumpScale: 1.4 });
   std('andesit', X.slab([0.30, 0.295, 0.285], 0.78), 1.1, { bumpScale: 1.8 });
   std('alang', thatch, 1, { ...both, bumpScale: 5 });
@@ -135,6 +155,7 @@ export function makeMaterials(envOut, envIn) {
   // lampu 2700K
   const lamp = new THREE.MeshStandardMaterial({ name: 'lampu', color: 0xffe6c4, emissive: 0xffb066, emissiveIntensity: 3.2, roughness: 0.9, side: THREE.DoubleSide });
   lamp.userData = { noCast: true }; M.lampu = lamp;
+  M.lampuJauh = new THREE.MeshBasicMaterial({ name: 'lampuJauh', color: 0xffb060, fog: false }); M.lampuJauh.userData = { noCast: true };
   const shade = std('kap', linen, 0.4, { inside: true, ...both, emissive: 0xffb469, emissiveIntensity: 1.15, cast: false });
   shade.emissiveMap = linen.map;
 
@@ -149,7 +170,12 @@ export function makeMaterials(envOut, envIn) {
           float am = ${sway.toFixed(4)} * dot(position.xz, position.xz);
           transformed.y += sin(uTime * 1.3 + ph) * am; transformed.z += sin(uTime * 0.9 + ph * 1.7) * am * 1.3;
         #endif`);
-      s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_end>', TRANSLUCENT);
+      s.uniforms.uSorot = U.uSorot;
+      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying float vSorot;').replace('#include <project_vertex>', `#include <project_vertex>
+        vec3 wp = (modelMatrix * instanceMatrix * vec4(transformed, 1.0)).xyz; vec3 ip = instanceMatrix[3].xyz;
+        vSorot = exp(-max(wp.y, 0.0) * 0.85) * smoothstep(24.0, 12.0, length(ip.xz - vec2(-1.0, 5.0))) * smoothstep(-0.2, 0.7, sin(ip.x * 1.9 + ip.z * 1.3));`);
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uSorot; varying float vSorot;')
+        .replace('#include <lights_fragment_end>', TRANSLUCENT).replace('#include <opaque_fragment>', 'outgoingLight += diffuseColor.rgb * vec3(1.0, 0.62, 0.24) * vSorot * uSorot * ' + (name === 'rumput' ? '0.25' : '1.6') + ';\n#include <opaque_fragment>');
       if (dome) s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', 'float faceDirection = 1.0;\nvec3 normal = normalize(vNormal);\nvec3 nonPerturbedNormal = normal;');
     };
     m.customProgramCacheKey = () => name;

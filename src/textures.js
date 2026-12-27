@@ -122,6 +122,20 @@ export const stackedStone = () => {
   });
 };
 
+/** Dinding batu kapur potong (ashlar): balok rata dengan nat tipis, satu ulangan = 3.2 m. */
+export const ashlar = () => {
+  const r = rng(58), n = 8, rows = [];
+  for (let i = 0; i < n; i++) { const b = []; let x = r() * 0.12; const x0 = x; while (x < 1 + x0) { let w = 0.19 + r() * 0.13; if (1 + x0 - x - w < 0.15) w = 1 + x0 - x; b.push([x, w, r(), r()]); x += w; } rows.push(b); }
+  return pbr(1024, 1024, (u, v, o) => {
+    const j = Math.min(n - 1, Math.floor(v * n)), row = rows[j]; let x = u; if (x < row[0][0]) x += 1;
+    const b = row.find((q) => x < q[0] + q[1]) || row[row.length - 1], fv = v * n - j;
+    const e = Math.min(x - b[0], b[0] + b[1] - x, Math.min(fv, 1 - fv) / n), face = smooth(0.0008, 0.0032, e);
+    const fine = fbm(u, v, 60, 60, 4, 8), big = fbm(u, v, 4, 5, 5, 41), pit = smooth(0.8, 1, noise(u, v, 150, 90, 15)), noda = fbm(u, v, 22, 3, 4, 63);
+    const k = (0.80 + (b[2] - 0.5) * 0.13 + (big - 0.5) * 0.26 + (fine - 0.5) * 0.13 - pit * 0.09 - smooth(0.52, 0.8, noda) * 0.12) * (0.55 + 0.45 * face);
+    put(o, k * 0.93, k * (0.845 + b[3] * 0.02), k * 0.70, 0.84 + fine * 0.12, face * 0.6 + (fine - 0.5) * 0.28 - pit * 0.25);
+  });
+};
+
 /** Batu lantai (limestone / andesit) tanpa nat; natnya geometri asli. */
 export const slab = (base = [0.62, 0.58, 0.51], rMin = 0.72) => {
   slabF ||= field(512, 512, (u, v, o) => {

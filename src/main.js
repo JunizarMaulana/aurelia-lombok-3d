@@ -26,8 +26,8 @@ const FOV = 42;
 // `via` = titik belok supaya kamera lewat pintu kaca, bukan menembus tembok.
 const room = (x) => ({ pos: V(x + 0.5, 1.62, -0.75), look: V(x - 0.1, 1.02, -4.3), via: V(x - 0.4, 1.75, 3.2), box: [x - 1.95, x + 1.95, -5.4, -0.45] });
 const VIEWS = {
-  eksterior: { pos: V(-7.6, 3.5, 18.4), look: V(1.2, 1.55, 1.6) },
-  kolam: { pos: V(-4.4, 1.95, 10.6), look: V(5.2, 0.25, 4.4) },
+  eksterior: { pos: V(-9.4, 2.7, 22.5), look: V(2.6, 4.5, 1.0) },
+  kolam: { pos: V(-7.0, 1.9, 9.2), look: V(4.6, 1.5, 3.4) },
   ocean: room(BAYS.timur),
   // Private Pool Villa: dari ruang duduk memandang ke kolam, jadi airnya tetap dianimasikan.
   villa: { ...room(BAYS.tengah), pos: V(0.35, 1.62, -4.25), look: V(-0.1, 0.95, -0.9), live: true },
@@ -73,7 +73,7 @@ async function start() {
   Object.assign(sun.shadow.camera, { left: -21, right: 18, top: 15, bottom: -15, near: 5, far: 120 });
   scene.add(sun, sun.target);
 
-  await progress('Membangun vila dan taman', 0.6);
+  await progress('Membangun hotel dan taman', 0.6);
   world = buildWorld(scene, M);
   // Gambar yang dekat dulu supaya piksel di belakangnya tidak dihitung percuma.
   const order = { daratan: 6, laut: 8, rinjani: 7, semak: 4, rumput: 5 };
@@ -106,7 +106,7 @@ async function start() {
   $('muat').classList.add('selesai'); setTimeout(() => $('muat').remove(), 900);
   if (stats.repaired) console.warn(`Validasi geometri: ${stats.repaired} nilai diperbaiki`);
   Object.assign(window.aurelia, { siap: true, muatMs: Math.round(performance.now() - t0), scene, camera, controls, renderer, composer, stats });
-  if (mode !== 'sunset') terapkanCahaya(mode);
+  terapkanCahaya(mode);
   renderer.setAnimationLoop(loop);
 }
 
@@ -137,7 +137,7 @@ function limits(id) {
   const inside = !!VIEWS[id].box;
   Object.assign(controls, inside
     ? { minDistance: 0.6, maxDistance: 4.6, minPolarAngle: 1.05, maxPolarAngle: 1.75, enablePan: false }
-    : { minDistance: 3, maxDistance: 34, minPolarAngle: 0.5, maxPolarAngle: 1.535, enablePan: true });
+    : { minDistance: 3, maxDistance: 38, minPolarAngle: 0.5, maxPolarAngle: 1.535, enablePan: true });
 }
 const portrait = () => camera.aspect < 0.9;
 // Layar tegak: mundur sepanjang garis pandang agar komposisi tetap utuh.
@@ -168,7 +168,7 @@ function clampRoom() {
   const b = VIEWS[current].box, p = camera.position;
   if (b) { p.x = THREE.MathUtils.clamp(p.x, b[0], b[1]); p.z = THREE.MathUtils.clamp(p.z, b[2], b[3]); p.y = THREE.MathUtils.clamp(p.y, 0.45, 2.7); camera.lookAt(controls.target); }
   else {
-    const t = controls.target; t.set(THREE.MathUtils.clamp(t.x, -14, 14), THREE.MathUtils.clamp(t.y, 0, 5), THREE.MathUtils.clamp(t.z, -8, 14));
+    const t = controls.target; t.set(THREE.MathUtils.clamp(t.x, -14, 14), THREE.MathUtils.clamp(t.y, 0, 7), THREE.MathUtils.clamp(t.z, -8, 14));
     if (p.y < 0.4) p.y = 0.4;
   }
 }

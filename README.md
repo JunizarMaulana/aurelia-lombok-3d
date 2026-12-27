@@ -1,6 +1,6 @@
 # Aurelia Lombok 3D
 
-Situs demo resort di Lombok: vila 3D yang bisa dijelajahi, portal informasi hotel, dan form booking lewat WhatsApp.
+Situs demo resort di Lombok: hotel 3D yang bisa dijelajahi, portal informasi hotel, dan form booking lewat WhatsApp.
 
 ## Membuka
 
@@ -22,7 +22,9 @@ npm run build
 
 - `src/config.js`: nomor WhatsApp, alamat gateway, harga, dan data kamar
 - `src/index.html`: teks, alamat, dan ulasan
-- `src/world.js`: bangunan, perabot, dan taman 3D
+- `src/hotel.js`: fasad hotel, balkon, kolam, dan teras
+- `render/`: skrip Blender untuk membuat gambar hotel yang realistis (`bangun.py` menyusun adegan, `potret.py` merender)
+- `src/world.js`: kamar, perabot, dan taman 3D
 - `src/cahaya.js`: warna ketiga mode cahaya
 
 Jangan mengubah `index.html` di folder utama secara langsung, karena akan ditimpa saat build.
@@ -34,3 +36,5 @@ Pesanan dikirim sebagai `POST` JSON `{ number, message, booking }` ke `http://lo
 ## Data contoh
 
 Harga, alamat, rating, jarak, dan ulasan masih contoh. Ganti dengan data asli sebelum situs dipakai untuk hotel sungguhan.
+
+Render di `foto/depan-asli.jpg` memakai tekstur, tanaman, dan langit dari [Poly Haven](https://polyhaven.com) (CC0).

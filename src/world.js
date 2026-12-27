@@ -2,9 +2,9 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import * as G from './geo.js';
+import { buatHotel, buatKolam, diKolam, diSayap, PELATARAN } from './hotel.js';
 import { rng, noise, smooth, mix } from './textures.js';
 
-export const POOL = { x0: -5, x1: 9, z0: 4.2, z1: 8.6, y: -0.06 };
 export const BAYS = { barat: -5, tengah: 0, timur: 5 }; // timur = sisi laut
 const SANTAI = { x: 2.7, z: 18.3, w: 5.6, d: 3.7 }; // dek berjemur di halaman, terlihat saat menengok ke kanan
 const diSantai = (x, z, p = 0) => Math.abs(x - SANTAI.x) < SANTAI.w / 2 + p && Math.abs(z - SANTAI.z) < SANTAI.d / 2 + p;
@@ -30,48 +30,23 @@ export function buildWorld(scene, M) {
 
   // ---------- pelataran & kolam ----------
   B.box(M.andesit, 18, 0.3, 11.2, 0, -0.17, -1.4);                      // plat dasar di bawah vila dan dek
-  B.box(M.andesit, 4, 0.3, 5.6, -7, -0.17, 7); B.box(M.andesit, 14, 0.3, 1, 2, -0.17, 9.2);
   const paver = (x0, x1, z0, z1, nx, nz, mat = M.paving) => {
     const w = (x1 - x0) / nx, d = (z1 - z0) / nz;
     for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) rbox(mat, w - 0.012, 0.05, d - 0.012, 0.008, x0 + w * (i + 0.5), 0 + (r() - 0.5) * 0.003, z0 + d * (j + 0.5), { vary: 0.16 });
   };
-  paver(-9, -5.5, 4.2, 9.7, 4, 6);
-  paver(-9, 9, 0.02, 1.0, 18, 1);
-  paver(-9, 9, -7, -6.2, 18, 1); paver(-9, -7.7, -6.2, 0, 1, 6); paver(7.7, 9, -6.2, 0, 1, 6);
-  // bibir kolam
-  for (let i = 0; i < 16; i++) { const w = 14.5 / 16, x = -5.5 + w * (i + 0.5); rbox(M.paving, w - 0.006, 0.07, 0.52, 0.018, x, 0.005, 8.86, { vary: 0.12 }); rbox(M.paving, w - 0.006, 0.07, 0.42, 0.018, x, 0.005, 4.01, { vary: 0.12 }); }
-  for (let i = 0; i < 5; i++) rbox(M.paving, 0.5, 0.07, 0.874, 0.018, -5.25, 0.005, 4.22 + 0.88 * (i + 0.5), { vary: 0.12 });
-  paver(-5.5, 9, 9.12, 9.7, 18, 1);
-  // dek jati: papan terpisah dengan celah
-  const rows = 20, pw = 2.8 / rows;
-  for (let j = 0; j < rows; j++) { let x = -9; while (x < 9) { const w = Math.min(9 - x, x === -9 ? 1 + r() * 2 : 2.4 + r() * 1.2); rbox(M.teak, w - 0.005, 0.03, pw - 0.007, 0.005, x + w / 2, 0.012, 1.0 + pw * (j + 0.5), { vary: 0.3, grain: 'x' }); x += w; } }
-  // cekungan kolam
-  const { x0, x1, z0, z1 } = POOL, pw2 = x1 - x0, pd = z1 - z0, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, dp = 1.45;
-  B.box(M.ubin, pw2 + 0.4, 0.1, pd + 0.4, cx, -dp - 0.05, cz);
-  B.box(M.ubin, pw2 + 0.4, dp, 0.2, cx, -dp / 2 - 0.02, z0 - 0.1); B.box(M.ubin, pw2 + 0.4, dp, 0.2, cx, -dp / 2 - 0.02, z1 + 0.1);
-  B.box(M.ubin, 0.2, dp, pd + 0.4, x0 - 0.1, -dp / 2 - 0.02, cz);
-  B.box(M.ubin, 0.22, 2.6, pd + 0.4, x1 + 0.11, -1.3 - 0.075, cz);
-  for (let i = 0; i < 4; i++) B.box(M.ubin, 0.34, 1.2 - i * 0.29, 1.7, x0 + 0.17 + i * 0.34, -dp + (1.2 - i * 0.29) / 2, z0 + 0.9);
-  // palung penampung limpahan
-  B.box(M.batu, 0.25, 0.7, pd + 1.2, x1 + 1.25, -1.35, cz); B.box(M.ubin, 1.2, 0.1, pd + 0.8, x1 + 0.75, -1.65, cz);
-  B.box(M.batu, 0.3, 2.2, 11.6, 9.05, -1.12, -1.6); B.box(M.batu, 0.3, 2.2, 1, 9.05, -1.12, 9.25);
-  const wg = new THREE.PlaneGeometry(pw2 + 0.23, pd, 1, 1); wg.rotateX(-Math.PI / 2); scaleUV(wg, (pw2 + 0.2) / 2.6, pd / 2.6);
-  const water = new THREE.Mesh(wg, M.air); water.position.set(cx + 0.115, POOL.y, cz); water.receiveShadow = true; water.userData.noAO = true; scene.add(water);
-  const lower = new THREE.PlaneGeometry(0.92, pd + 0.4); lower.rotateX(-Math.PI / 2); scaleUV(lower, 0.4, 1.8);
-  const w2 = new THREE.Mesh(lower, M.air); w2.position.set(x1 + 0.68, -1.32, cz); w2.userData.noAO = true; scene.add(w2);
-  const fall = new THREE.PlaneGeometry(pd, 1.27); fall.rotateY(Math.PI / 2); scaleUV(fall, 1.8, 0.25);
-  const w3 = new THREE.Mesh(fall, M.air); w3.position.set(x1 + 0.235, POOL.y - 0.635, cz); w3.userData.noAO = true; scene.add(w3);
+  buatKolam(scene, B, M, { rbox, r });
+  paver(-9, 9, -7, -6.2, 18, 1); paver(7.9, 9, -6.2, 0, 1, 6);
+  B.box(M.batu, 0.3, 2.2, 11.4, 9.05, -1.12, -1.6); B.box(M.batu, 0.3, 2.2, 1.6, 9.1, -1.12, 10.2);
 
   // ---------- badan vila ----------
   const H = 3.0, fy = 0.12;
   B.box(M.andesit, 15.4, 0.12, 6.2, 0, 0.05, -3);
   for (let j = 0; j < 34; j++) { let x = -7.4; const d = 5.9 / 34; while (x < 7.4) { const w = Math.min(7.4 - x, 1.6 + r() * 1.4); B.box(M.lantai, w - 0.004, 0.02, d - 0.004, x + w / 2, fy, -5.92 + d * (j + 0.5), { vary: 0.22, grain: 'x' }); x += w; } }
-  B.box(M.plesterDalam, 15, H, 0.12, 0, H / 2, -5.95); B.box(M.batu, 15.4, H, 0.14, 0, H / 2, -6.09);
-  for (const s of [-1, 1]) { B.box(M.batu, 0.16, H, 6.1, s * 7.62, H / 2, -3.02); B.box(M.plesterDalam, 0.1, H, 6, s * 7.49, H / 2, -3); }
+  B.box(M.plesterDalam, 15, H, 0.12, 0, H / 2, -5.95); 
+  for (const s of [-1, 1]) { B.box(M.plesterDalam, 0.1, H, 6, s * 7.49, H / 2, -3); }
   for (const x of [-2.5, 2.5]) B.box(M.plesterDalam, 0.16, H, 5.98, x, H / 2, -3);
   B.box(M.plesterDalam, 15.2, 0.08, 6.1, 0, H + 0.02, -3);
   for (let i = 0; i < 16; i++) B.box(M.teakDalam, 14.9, 0.09, 0.07, 0, H - 0.06, -5.7 + i * 0.37, { vary: 0.15 });
-  for (const x of [-7.55, -2.5, 2.5, 7.55]) B.box(M.batu, 0.42, H, 0.42, x, H / 2, 0.02);
   B.box(M.tiang, 15.6, 0.26, 0.2, 0, H - 0.1, 0.02);
   // kusen tipis + kaca geser
   for (const bx of Object.values(BAYS)) {
@@ -87,23 +62,9 @@ export function buildWorld(scene, M) {
     for (const s of [-1, 1]) B.add(M.gorden, G.curtain(0.62, 2.72, bx + s * 3 + 9), { x: bx + s * 1.98, y: 0.13, z: -0.26 });
     B.box(M.gelapDalam, 4.8, 0.035, 0.035, bx, 2.87, -0.26);
   }
-  // teras: tiang jati, lampu dinding
-  for (const x of [-8.6, -5.1, -1.7, 1.7, 5.1, 8.6]) {
-    cyl(M.tiang, 0.085, 0.1, 2.86, x, 1.47, 2.05, { vary: 0.2 }); cyl(M.andesit, 0.17, 0.2, 0.14, x, 0.08, 2.05);
-    B.box(M.tiang, 0.1, 0.16, 4.6, x, 2.95, 0.05);
-  }
-  B.box(M.tiang, 18, 0.18, 0.13, 0, 2.92, 2.05);
-  for (let i = 0; i < 30; i++) B.box(M.teak, 0.07, 0.09, 9.9, -8.9 + i * 0.614, 3.08, -2.6, { vary: 0.2 });
-  B.box(M.teak, 18.9, 0.03, 10, 0, 3.14, -2.6, { grain: 'x' });
-  for (const x of [-7.55, -2.5, 2.5, 7.55]) {
-    B.box(M.perunggu, 0.09, 0.34, 0.05, x, 2.02, 0.255); cyl(M.lampu, 0.042, 0.042, 0.24, x, 2.02, 0.315, { seg: 16 });
-    for (const y of [1.885, 2.155]) cyl(M.perunggu, 0.056, 0.056, 0.02, x, y, 0.315);
-  }
-  light(-2.5, 2.0, 0.75, 4.2, 6.5); light(2.5, 2.0, 0.75, 4.2, 6.5);
-  // atap alang-alang
-  roof(B, M, 9.75, 5.35, 4.9, 0.03, 0, -2.6, 3.06, 3.3, 15);
+  buatHotel(scene, B, M, { rbox, cyl, lathe, light });
 
-  berugak(B, M, -12.6, -0.2, light, r);
+  berugak(B, M, -15.6, 9.2, light, r);
 
   // ---------- perabot luar ----------
   for (const x of [4.3, 6.9]) lounger(B, M, x, 2.95, rbox, cyl);
@@ -113,17 +74,17 @@ export function buildWorld(scene, M) {
   rbox(M.teak, 1.15, 0.05, 0.38, 0.01, -3.2, 0.44, 3.0); for (const s of [-1, 1]) rbox(M.teak, 0.05, 0.42, 0.36, 0.01, -3.2 + s * 0.48, 0.22, 3.0);
   for (let i = 0; i < 4; i++) towel(B, M.kanvas, -3.5 + (i < 3 ? i * 0.17 : 0.17), i < 3 ? 0.545 : 0.68, 3.0);
   // pot besar + tanaman
-  const pots = [[-8.3, 0.03, 3.4, 1.15], [8.35, 0.03, 0.6, 1.0], [-6.3, 0.03, 3.5, 0.8], [-8.4, 0.03, 9.0, 1.1], [0.0, 0.03, 0.62, 0]];
+  const pots = [[-8.3, 0.03, 3.2, 1.15], [8.45, 0.03, 0.9, 1.0], [-8.4, 0.03, 9.6, 1.1], [-3.6, 0.03, 1.9, 0.9], [3.6, 0.03, 1.9, 0.9], [-1.35, 0.03, 1.9, 0.75], [1.35, 0.03, 1.9, 0.75], [-12.9, 7.1, -1.7, 0.9], [-8.4, 7.1, -1.7, 0.8]];
   const leaves = [];
   for (const [x, y, z, s] of pots) if (s) {
     B.add(M.keramik, G.lathe([[0, 0], [0.2, 0], [0.24, 0.03], [0.33, 0.3], [0.335, 0.45], [0.28, 0.58], [0.3, 0.63], [0.27, 0.64], [0.25, 0.58]], 40), { x, y, z, s, tint: s > 1.05 ? 0x8a7f72 : 0xc8b49c });
     cyl(M.tanah, 0.25 * s, 0.25 * s, 0.02, x, y + 0.57 * s, z); leaves.push([x, y + 0.56 * s, z, s * 1.05, 17]);
   }
   // lentera lantai
-  for (const [x, z] of [[-4.6, 9.4], [2, 9.42], [8.4, 9.4], [-8.7, 6.4]]) lantern(B, M, x, 0.03, z);
+  for (const [x, z] of [[-4.6, 9.4], [-5.9, 5.0], [8.6, 10.3], [-8.6, 6.4], [3.0, 3.3], [8.3, 3.2], [-3.6, 8.6], [-1.6, 10.2], [1.6, 10.6], [4.6, 10.5], [7.2, 9.4], [-4.9, 3.4], [0, 3.3]]) lantern(B, M, x, 0.03, z);
   light(-4.6, 0.3, 9.4, 0.9, 3.2);
   // batu pijak ke halaman
-  for (let i = 0; i < 9; i++) rbox(M.andesit, 1.15, 0.09, 0.52, 0.03, -7.2 - Math.sin(i * 0.45) * 0.5, -0.045, 10.3 + i * 0.74, { ry: (r() - 0.5) * 0.12, vary: 0.2 });
+  for (let i = 0; i < 9; i++) rbox(M.andesit, 1.15, 0.09, 0.52, 0.03, -7.2 - Math.sin(i * 0.45) * 0.5, -0.045, 11.35 + i * 0.74, { ry: (r() - 0.5) * 0.12, vary: 0.2 });
 
   // dek berjemur dan jalan setapak dari kolam
   { const { x, z, w, d } = SANTAI;
@@ -132,7 +93,7 @@ export function buildWorld(scene, M) {
     for (const s of [-1, 1]) lounger(B, M, x + s * 1.3, z, rbox, cyl);
     table(M, cyl, x, z - 0.35); drinks(M, lathe, cyl, x, 0.4, z - 0.35); parasol(B, M, x, z + 0.35, cyl);
     for (const s of [-1, 1]) lantern(B, M, x + s * 2.5, 0.035, z - 1.55);
-    for (let i = 0; i < 8; i++) rbox(M.andesit, 1.0, 0.09, 0.5, 0.03, 1.9 + Math.sin(i * 0.6) * 0.3, -0.02, 10.5 + i * 0.76, { ry: Math.sin(i * 2.3) * 0.07, vary: 0.2 }); }
+    for (let i = 0; i < 7; i++) rbox(M.andesit, 1.0, 0.09, 0.5, 0.03, 1.9 + Math.sin(i * 0.6) * 0.3, -0.02, 11.4 + i * 0.76, { ry: Math.sin(i * 2.3) * 0.07, vary: 0.2 }); }
 
   // ---------- interior ----------
   bedroom(B, M, BAYS.barat, rbox, cyl, lathe, true); light(BAYS.barat, 2.1, -3.3, 9, 5.6);
@@ -148,12 +109,13 @@ export function buildWorld(scene, M) {
 function scaleUV(g, a, b) { const u = g.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, u.getX(i) * a, u.getY(i) * b); }
 
 function terrain(scene, M) {
-  const N = 240, w = (s) => 24 * s + 110 * s ** 5, inPool = (x, z) => x > POOL.x0 - 0.35 && x < 10.4 && z > POOL.z0 - 0.35 && z < POOL.z1 + 0.35;
+  const N = 240, w = (s) => 24 * s + 110 * s ** 5, inPool = (x, z) => z > 3.9 && diKolam(x, z, 0.95);
   const g = G.grid(N, N, (u, v) => {
     const x = w(u * 2 - 1) + 1, z = w(v * 2 - 1) + 3; let y = landHeight(x, z);
     const out = Math.max(Math.abs(x) - 9.5, z - 10, -7.5 - z, 0), k = ss(0, 9, out);
     y += k * (noise(x * 0.004 + 0.5, z * 0.004 + 0.5, 22, 22, 3) - 0.42) * 0.55 - 0.055;
-    if (inPool(x, z)) y = -2.4; else if (Math.abs(x) < 8.7 && z < 9.4 && z > -6.7) y = -0.33;
+    if (inPool(x, z)) y = -2.4; else if (Math.abs(x) < 8.7 && z < PELATARAN - 0.3 && z > -6.7) y = -0.33;
+    else if (diSayap(x, z, 0.5)) y = -0.33;
     else if (diSantai(x, z, -0.1)) y = -0.33;
     return [x, y, z];
   }, true);
@@ -164,6 +126,11 @@ function terrain(scene, M) {
   const sg = new THREE.CircleGeometry(5000, 96); sg.rotateX(-Math.PI / 2); const sp = sg.attributes.position, su = sg.attributes.uv;
   for (let i = 0; i < sp.count; i++) su.setXY(i, sp.getX(i) / 17, sp.getZ(i) / 17);
   const sea = new THREE.Mesh(sg, M.laut); sea.position.y = -6; sea.name = 'laut'; sea.userData.noAO = true; scene.add(sea);
+
+  // lampu desa di kaki bukit seberang teluk
+  { const n = 420, q = new THREE.InstancedMesh(new THREE.OctahedronGeometry(1, 0), M.lampuJauh, n), m4 = new THREE.Matrix4(), rr = rng(404);
+    for (let i = 0; i < n; i++) { const a = -2.5 + Math.pow(rr(), 0.8) * 2.12, d = 2240 - rr() * 40, k = 0.8 + rr() * 1.4; m4.makeScale(k, k, k).setPosition(Math.cos(a) * d, -2 + Math.pow(rr(), 2.6) * 62, Math.sin(a) * d); q.setMatrixAt(i, m4); }
+    q.frustumCulled = false; q.userData.noAO = true; q.name = 'lampuJauh'; scene.add(q); }
 
   // siluet Gunung Rinjani
   const mt = G.grid(260, 26, (u, v) => {
@@ -387,7 +354,7 @@ function garden(scene, B, M, potLeaves, r) {
   const tone = (a = 0.25) => new THREE.Color(1 + (r() - 0.5) * a * 1.4, 1 + (r() - 0.5) * a, 1 + (r() - 0.5) * a * 0.6);
 
   // pohon kelapa
-  const F = [[], []], palms = [[-10.6, 6.3, 6.6, 0.9, 0.5], [-9.9, -8.6, 8.2, -0.5, 0.4], [11.6, -3.2, 7.4, 1.5, 0.5], [12.8, 1.4, 6.3, 1.9, 0.9], [-16.5, 3.8, 7.6, -0.7, 0.8], [4.2, -10.5, 9.2, 0.5, -0.3], [-3.5, -12, 8.4, -0.6, 0.3], [10.4, -9.2, 8.8, 0.9, -0.5], [-17.5, -6, 9, -0.9, 0.2], [15.5, -8.5, 7.2, 1.8, 0], [15, 17.5, 7.0, 1.7, 0.7], [-15, -13, 9.5, -0.4, 0], [0.5, -17, 9.8, 0.6, 0.2], [8.5, -17, 9.2, 0.3, 0.5], [-24, 2, 8.4, -0.5, 0.5], [-22, -11, 9.3, 0.6, 0.2], [17, 21, 6.6, 1.8, 0.4]];
+  const F = [[], []], palms = [[-12.8, 5.2, 6.6, -0.9, 0.7], [-9.9, -8.6, 8.2, -0.5, 0.4], [11.6, -3.2, 7.4, 1.5, 0.5], [12.8, 1.4, 6.3, 1.9, 0.9], [-16.5, 3.8, 7.6, -0.7, 0.8], [4.2, -10.5, 9.2, 0.5, -0.3], [-3.5, -12, 8.4, -0.6, 0.3], [10.4, -9.2, 8.8, 0.9, -0.5], [-17.5, -6, 9, -0.9, 0.2], [15.5, -8.5, 7.2, 1.8, 0], [15, 17.5, 7.0, 1.7, 0.7], [-15, -13, 9.5, -0.4, 0], [0.5, -17, 9.8, 0.6, 0.2], [8.5, -17, 9.2, 0.3, 0.5], [-24, 2, 8.4, -0.5, 0.5], [-22, -11, 9.3, 0.6, 0.2], [17, 21, 6.6, 1.8, 0.4]];
   const acak = r, asli = palms.length; palms.push([8.4, 21.8, 7.0, 1.3, 0.5], [-3.6, 27.5, 7.8, -0.5, 0.7], [9.2, 16.4, 6.2, 1.5, -0.2]);
   for (const [i, [x, z, h, lx, lz]] of palms.entries()) {
     if (i === asli) r = rng(77); // tanaman tambahan tidak menggeser tata letak yang sudah ada
@@ -404,7 +371,7 @@ function garden(scene, B, M, potLeaves, r) {
   const L = [], clump = (x, y, z, k, n) => { for (let i = 0; i < n; i++) { const a = i * 2.4 + r() * 0.5, t = i / n; L.push([x + Math.cos(a) * 0.05 * k, y, z - Math.sin(a) * 0.05 * k, (r() - 0.5) * 0.3, a, mix(0.75, -0.1, t) + (r() - 0.5) * 0.15, k * (0.65 + r() * 0.45), tone(0.35)]); } };
   potLeaves.forEach((q) => clump(...q));
   for (const [x, z, k] of [[BAYS.barat + 2.1, -4.2, 0.62], [BAYS.timur + 2.1, -4.2, 0.62], [-2, -5.3, 0.95], [2.1, -3.95, 0.6]]) clump(x, 0.45, z, k, 12);
-  const beds = [[-9.7, 1.6], [-9.8, 4.4], [-9.6, 7.6], [-9.8, 9.6], [-14.9, 2.0], [-14.8, -2.2], [-10.3, -3.2], [-10.4, -6.0], [10.6, 10.6], [9.7, 11.0], [10.3, -6.4], [-12.2, -3.4], [-6.0, 12.4], [11.4, 13.2]];
+  const beds = [[-13.2, 1.3], [-11.6, 1.5], [-10.2, 1.4], [-14.6, 0.4], [-9.7, 1.6], [-9.8, 4.4], [-9.6, 7.6], [-9.8, 9.6], [-14.9, 2.0], [-15.0, -2.2], [10.6, 10.6], [9.7, 11.0], [10.3, -6.4], [-6.0, 12.4], [11.4, 13.2]];
   for (const [x, z] of beds) for (let i = 0; i < 3; i++) { const X = x + (r() - 0.5) * 1.1, Z = z + (r() - 0.5) * 1.1; clump(X, landHeight(X, Z) - 0.03, Z, 0.75 + r() * 0.75, 12); }
   const tepi = [[-0.7, 16.3], [-0.8, 18.6], [-0.6, 20.6], [2.2, 20.9], [6.2, 20.6], [6.3, 17.9]];
   r = rng(78); for (const [x, z] of tepi) for (let i = 0; i < 2; i++) clump(x + (r() - 0.5) * 0.6, landHeight(x, z) - 0.05, z + (r() - 0.5) * 0.6, 0.7 + r() * 0.6, 12); r = acak;
@@ -423,8 +390,8 @@ function garden(scene, B, M, potLeaves, r) {
   // rumput: hanya dekat kamera, di luar perkerasan
   const T = []; let guard = 0;
   while (T.length < 9000 && guard++ < 80000) {
-    const x = -20 + r() * 31, z = -8 + r() * 27; if (x > -9.1 && x < 10.6 && z < 9.75 || diSantai(x, z, 0.15) || (Math.abs(x - 1.9) < 0.7 && z < 16.3)) continue; if (Math.hypot(x + 7.2, z - 13) > 13 && r() < 0.6) continue;
-    if (Math.abs(x + 12.6) < 1.6 && Math.abs(z + 0.2) < 1.4) continue;
+    const x = -20 + r() * 31, z = -8 + r() * 27; if ((x > -9.1 && x < 10.6 && z < PELATARAN + 0.1) || diSayap(x, z, 1.2) || diSantai(x, z, 0.15) || (Math.abs(x - 1.9) < 0.7 && z < 16.3)) continue; if (Math.hypot(x + 7.2, z - 13) > 13 && r() < 0.6) continue;
+    if (Math.abs(x + 15.6) < 1.6 && Math.abs(z - 9.2) < 1.4) continue;
     const out = Math.max(Math.abs(x) - 9.5, z - 10, -7.5 - z, 0), y = landHeight(x, z) + ss(0, 9, out) * (noise(x * 0.004 + 0.5, z * 0.004 + 0.5, 22, 22, 3) - 0.42) * 0.55 - 0.06;
     T.push([x, y, z, 0, r() * 6.28, 0, 0.9 + r() * 0.85, tone(0.5)]);
   }
@@ -433,5 +400,5 @@ function garden(scene, B, M, potLeaves, r) {
   // batu taman & kerikil
   const rocks = [[-9.6, 6.2, 0.42], [-10.3, 5.5, 0.26], [10.9, 9.9, 0.5], [-9.7, 10.5, 0.36], [-10.4, 10.9, 0.2], [-14.6, 0.6, 0.34], [13, 7, 0.7], [14.5, 3.4, 0.9], [12.6, -1, 0.55], [17, 9, 1.0], [-5.4, 12.6, 0.3], [20, 1, 1.1], [22, 13, 1.3], [24.5, 6, 0.9], [23, -8, 1.4]];
   rocks.forEach(([x, z, k], i) => B.add(M.kerikil, G.rock(i + 1), { x, y: landHeight(x, z) + k * 0.12, z, s: k, ry: i * 1.7, uv: 0.8 / k, vary: 0.3 }));
-  for (let i = 0; i < 150; i++) { const side = r() < 0.5, x = side ? -9.12 - r() * 0.3 : -9 + r() * 18, z = side ? -5 + r() * 14.6 : 9.82 + r() * 0.3, k = 0.025 + r() * 0.045; B.add(M.kerikil, new THREE.IcosahedronGeometry(k, 1), { x, y: -0.02, z, ry: r() * 6, vary: 0.6 }); }
+  for (let i = 0; i < 150; i++) { const side = r() < 0.5, x = side ? -9.12 - r() * 0.3 : -9 + r() * 18, z = side ? 1 + r() * 9.6 : PELATARAN + 0.08 + r() * 0.3, k = 0.025 + r() * 0.045; B.add(M.kerikil, new THREE.IcosahedronGeometry(k, 1), { x, y: -0.02, z, ry: r() * 6, vary: 0.6 }); }
 }
