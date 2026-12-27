@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" href="data:,">
+<title>Aurelia Lombok 3D</title>
+<meta name="description" content="Jelajahi Aurelia Lombok dalam 3D, lihat kamar dan harga, lalu pesan lewat WhatsApp.">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400..800&display=swap">
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/" } }</script>
+<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.3.5" defer></script>
+<style type="text/tailwindcss">
+@theme { --spacing: 0.25rem; --text-sm: 0.875rem; --text-sm--line-height: 1.45; }
+@layer utilities { @tailwind utilities; }
+</style>
+<style>
+:root { --oranye: #ff6b00; --oranye-muda: #ff9a4d; --arang: #070709; --permukaan: rgb(24 24 29 / .62); --kaca: rgb(10 10 13 / .72); --garis: rgb(255 255 255 / .13); --teks: #f5f4f2; --redup: #b9b8bd; --sans: 'Plus Jakarta Sans', system-ui, sans-serif; }
+* { box-sizing: border-box; margin: 0; }
+[hidden] { display: none !important; }
+html { background: var(--arang); color-scheme: dark; scrollbar-color: #4a4a52 var(--arang); }
+body { word-spacing: .07em; font: 400 16px/1.6 var(--sans); color: var(--teks); overflow-x: hidden; }
+body:has(aside.buka) { overflow: hidden; }
+#kanvas { position: fixed; inset: 0; width: 100%; height: 100vh; height: 100lvh; display: block; cursor: grab; outline: none; }
+#kanvas:active { cursor: grabbing; }
+.di-portal #kanvas { filter: blur(8px); }
+.vinyet { position: fixed; inset: 0; pointer-events: none; z-index: 1; background: radial-gradient(120% 95% at 50% 48%, transparent 62%, rgb(16 8 3 / .4)), linear-gradient(rgb(18 10 5 / .5), transparent 18%, transparent 76%, rgb(16 9 4 / .55)); }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; border: 0; background: none; }
+a { color: inherit; }
+:focus-visible { outline: 2px solid var(--oranye-muda); outline-offset: 3px; }
+h1, h2 { font-weight: 600; letter-spacing: -.025em; }
+.utama, .garis { display: inline-block; padding: 12px 20px; border-radius: 4px; font-weight: 600; line-height: 1.3; text-align: center; text-decoration: none; white-space: nowrap; transition: background .2s, border-color .2s; }
+.utama { background: var(--oranye); color: #1b0d02; } .utama:hover { background: #ff8429; }
+.garis { border: 1px solid rgb(255 255 255 / .34); } .garis:hover { background: rgb(255 255 255 / .1); border-color: rgb(255 255 255 / .6); }
+
+header { position: fixed; z-index: 5; top: 0; left: 0; right: 0; padding: max(16px, env(safe-area-inset-top)) 30px 16px; display: flex; align-items: center; gap: 28px; pointer-events: none; transition: background .3s; }
+header > * { pointer-events: auto; }
+.lewat-hero header { background: rgb(7 7 9 / .9); }
+h1 { font-size: 23px; line-height: 1; margin-right: auto; }
+h1 button { text-shadow: 0 1px 14px rgb(30 14 4 / .6); padding: 6px 0; }
+h1, .taut { white-space: nowrap; }
+.taut { font-weight: 500; padding: 8px 0; text-shadow: 0 1px 10px rgb(30 14 4 / .6); border-bottom: 2px solid transparent; transition: border-color .2s; } .taut:hover { border-color: var(--oranye); }
+
+#hero { height: 100vh; height: 100svh; pointer-events: none; position: relative; z-index: 2; }
+.bawah { position: fixed; z-index: 3; left: 30px; right: 30px; bottom: max(24px, env(safe-area-inset-bottom)); display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 16px; pointer-events: none; transition: opacity .3s, visibility 0s; }
+.bawah > * { pointer-events: auto; }
+.lewat-hero .bawah { opacity: 0; visibility: hidden; transition: opacity .3s, visibility 0s .3s; }
+nav { display: flex; background: var(--kaca); border: 1px solid var(--garis); border-radius: 6px; padding: 4px; overflow-x: auto; scrollbar-width: none; min-width: 0; }
+nav button { padding: 9px 15px; border-radius: 4px; white-space: nowrap; font-size: 15px; font-weight: 500; color: #e6e5e7; transition: background .2s; }
+nav button:hover { background: rgb(255 255 255 / .12); }
+nav button[aria-pressed=true] { background: var(--oranye); color: #1b0d02; font-weight: 600; }
+.alat { justify-self: end; display: flex; gap: 8px; font-size: 13px; }
+.alat button, .alat select { background: var(--kaca); border: 1px solid var(--garis); border-radius: 4px; padding: 8px 11px; min-height: 38px; white-space: nowrap; }
+.alat b { font-weight: 700; } #mode-kursor[aria-pressed=true] b { color: var(--oranye-muda); }
+.alat option { background: #15151a; }
+.cahaya { grid-column: 1 / -1; justify-self: center; display: flex; gap: 4px; } .cahaya button { padding: 8px 14px; border-radius: 999px; font-size: 13px; font-weight: 600; white-space: nowrap; color: #f0eff1; background: var(--kaca); border: 1px solid var(--garis); transition: border-color .2s; } .cahaya button:hover { border-color: rgb(255 255 255 / .45); } .cahaya button[aria-pressed=true] { border-color: var(--oranye); color: var(--oranye-muda); }
+#tirai { position: fixed; inset: 0; z-index: 1; background: #070709; opacity: 0; pointer-events: none; transition: opacity .28s; } #tirai.tutup { opacity: 1; }
+.jelajah { justify-self: start; background: var(--kaca); border: 1px solid var(--garis); border-radius: 4px; padding: 9px 14px; font-size: 14px; font-weight: 600; white-space: nowrap; } .jelajah:hover { background: rgb(30 30 36 / .9); }
+
+#portal { position: relative; z-index: 2; background: linear-gradient(rgb(7 7 9 / 0), rgb(7 7 9 / .8) 130px, rgb(7 7 9 / .8)); padding: 150px 30px 0; }
+#portal section { max-width: 1160px; margin: 0 auto; padding-bottom: 112px; scroll-margin-top: 96px; outline: none; }
+h2 { font-size: clamp(29px, 3.7vw, 44px); line-height: 1.16; text-wrap: balance; }
+h3 { font-size: 20px; font-weight: 600; line-height: 1.3; }
+.antar { color: var(--redup); max-width: 58ch; margin-top: 14px; }
+.contoh { color: var(--redup); font-size: 14px; margin-top: 18px; }
+.kaca { background: var(--permukaan); border: 1px solid var(--garis); border-radius: 8px; }
+.tentang { display: grid; grid-template-columns: 1.05fr 1fr; gap: 56px; align-items: center; }
+.tentang p { max-width: 54ch; margin-top: 18px; color: #dcdbdd; }
+.tentang img { width: 100%; height: auto; aspect-ratio: 4/3.4; object-fit: cover; border-radius: 8px; }
+.angka { display: grid; grid-template-columns: repeat(4, 1fr); margin-top: 44px; }
+.angka div { padding: 22px 26px; border-left: 1px solid var(--garis); } .angka div:first-child { border-left: 0; }
+.angka dt { color: var(--redup); font-size: 14px; } .angka dd { margin: 0; font-size: 30px; font-weight: 600; line-height: 1.25; font-variant-numeric: tabular-nums; }
+.angka { display: grid; } .angka div { display: flex; flex-direction: column-reverse; justify-content: flex-end; }
+.fasilitas { list-style: none; padding: 0; margin-top: 40px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+.fasilitas li { padding: 26px; } .fasilitas svg { width: 34px; height: 34px; stroke: var(--oranye-muda); fill: none; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; margin-bottom: 18px; display: block; }
+.fasilitas p { color: var(--redup); font-size: 15px; margin-top: 6px; }
+#daftar-kamar { margin-top: 40px; display: grid; gap: 18px; }
+.kamar { display: grid; grid-template-columns: 1.15fr 1fr; background: var(--permukaan); border: 1px solid var(--garis); border-radius: 8px; overflow: hidden; }
+.kamar:nth-child(even) img { order: 2; }
+.kamar img { width: 100%; height: 100%; min-height: 300px; object-fit: cover; display: block; }
+.isi { padding: 32px 34px; } .isi h3 { font-size: 25px; } .isi > p { color: #dcdbdd; margin-top: 8px; }
+.isi dl { display: flex; flex-wrap: wrap; gap: 10px 26px; margin: 20px 0 14px; } .isi dt { font-size: 13px; color: var(--redup); } .isi dd { margin: 0; font-weight: 600; font-size: 15px; }
+.isi ul { padding: 0; list-style: none; color: var(--redup); font-size: 15px; } .isi li { padding-left: 18px; position: relative; } .isi li::before { content: ''; position: absolute; left: 0; top: .72em; width: 8px; height: 2px; background: var(--oranye); }
+.isi .harga { margin: 20px 0 18px; color: var(--redup); } .harga strong { font-size: 25px; color: var(--teks); font-variant-numeric: tabular-nums; }
+.aksi { display: flex; flex-wrap: wrap; gap: 10px; }
+.galeri { display: grid; grid-template-columns: 1.6fr 1fr; grid-template-rows: 1fr 1fr; gap: 14px; margin-top: 40px; }
+.galeri img { width: 100%; height: 100%; object-fit: cover; border-radius: 8px; display: block; aspect-ratio: 16/9; } .galeri img:first-child { grid-row: span 2; aspect-ratio: auto; }
+.ulasan { display: grid; grid-template-columns: repeat(3, 1fr); gap: 36px; margin-top: 44px; } .ulasan figure { border-top: 2px solid var(--oranye); padding-top: 20px; }
+.ulasan blockquote { margin: 0; font-size: 17px; } .ulasan figcaption { color: var(--redup); font-size: 14px; margin-top: 14px; }
+.lokasi { padding: 44px; display: grid; grid-template-columns: 1.1fr 1fr; gap: 48px; } .lokasi address { font-style: normal; margin: 16px 0 26px; color: #dcdbdd; }
+.jam { border-collapse: collapse; width: 100%; font-size: 15px; } .jam th { font-weight: 400; color: var(--redup); text-align: left; } .jam td { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; } .jam th, .jam td { padding: 11px 0; border-bottom: 1px solid var(--garis); }
+footer { max-width: 1160px; margin: 0 auto; padding: 24px 0 40px; border-top: 1px solid var(--garis); display: flex; justify-content: space-between; gap: 16px; color: var(--redup); font-size: 14px; } footer button { text-decoration: underline; text-underline-offset: 3px; padding: 4px 0; }
+
+aside { position: fixed; z-index: 7; top: 0; right: 0; bottom: 0; width: min(410px, 100vw); background: #0f0f13; border-left: 1px solid var(--garis); padding: 26px 30px max(26px, env(safe-area-inset-bottom)); overflow-y: auto; overscroll-behavior: contain; transform: translateX(102%); visibility: hidden; transition: transform .45s cubic-bezier(.2, .8, .2, 1), visibility 0s .45s; }
+aside.buka { transform: none; visibility: visible; transition-delay: 0s; box-shadow: -20px 0 60px rgb(0 0 0 / .5); }
+.atas { display: flex; justify-content: space-between; align-items: center; margin-bottom: 22px; } .atas h2 { font-size: 23px; } .tutup { padding: 8px 0 8px 12px; color: var(--redup); font-weight: 500; }
+label { display: block; font-weight: 600; font-size: 14px; margin-bottom: 16px; }
+label input, label select, label textarea { display: block; min-width: 0; width: 100%; margin-top: 6px; padding: 11px 12px; font-weight: 400; font-size: 16px; background: #1b1b21; border: 1px solid rgb(255 255 255 / .24); border-radius: 4px; min-height: 46px; }
+label small { display: block; font-weight: 400; font-size: 13px; color: var(--redup); margin-top: 5px; } ::placeholder { color: #98979e; }
+.dua { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.jumlah { border-top: 1px solid var(--garis); margin-top: 6px; padding: 16px 0 18px; } .jumlah p { color: var(--redup); font-size: 14px; } .jumlah strong { font-size: 25px; font-weight: 600; font-variant-numeric: tabular-nums; }
+aside .utama, aside .garis { width: 100%; padding: 14px; } .catat { font-size: 13px; color: var(--redup); margin-top: 12px; }
+aside textarea { resize: vertical; min-height: 76px; } button:disabled { opacity: .6; cursor: default; }
+#hasil { outline: none; } #ringkas { white-space: pre-wrap; background: #1b1b21; border-radius: 6px; padding: 16px; margin: 14px 0 18px; font-size: 15px; overflow-wrap: anywhere; } #hasil .garis { margin-top: 10px; }
+
+#muat { position: absolute; z-index: 6; inset: 0; height: 100vh; background: #070709; display: grid; place-content: center; justify-items: center; gap: 16px; transition: opacity .8s; text-align: center; padding: 24px; }
+#muat b { font: 600 34px/1 var(--sans); letter-spacing: -.025em; } #muat i { display: block; width: 190px; height: 2px; background: rgb(255 235 210 / .18); overflow: hidden; }
+#muat-bar { display: block; height: 100%; background: var(--oranye); transform: scaleX(.04); transform-origin: left; transition: transform .4s; }
+#muat.selesai { opacity: 0; pointer-events: none; } #muat.gagal { z-index: 1; } #muat.gagal i { display: none; } #muat-teks { max-width: 36ch; }
+
+@media (max-width: 1240px) { .bawah { grid-template-columns: 1fr auto; } .bawah nav { grid-column: 1 / -1; grid-row: 2; justify-self: center; max-width: 100%; } }
+@media (max-width: 860px) {
+  header { padding-left: 18px; padding-right: 18px; gap: 14px; } h1 { font-size: 18px; } header .utama { padding: 10px 13px; font-size: 14px; } .taut { font-size: 14px; } .taut.opsi { display: none; }
+  .bawah { left: 12px; right: 12px; gap: 10px; } nav button { padding: 11px 13px; font-size: 14px; } .cahaya button { padding: 9px 11px; font-size: 12.5px; }
+  #portal { padding-left: 18px; padding-right: 18px; } #portal section { padding-bottom: 80px; }
+  .tentang, .kamar, .lokasi, .ulasan { grid-template-columns: minmax(0, 1fr); } .tentang { gap: 30px; } .kamar:nth-child(even) img { order: 0; } .kamar img { min-height: 0; aspect-ratio: 16/10; } .isi { padding: 24px 20px; }
+  .angka { grid-template-columns: 1fr 1fr; } .angka div { padding: 16px 18px; } .angka div:nth-child(odd) { border-left: 0; } .angka dd { font-size: 25px; } .fasilitas { grid-template-columns: 1fr; gap: 10px; } .fasilitas li { padding: 18px; display: grid; grid-template-columns: 34px 1fr; column-gap: 16px; } .fasilitas svg { grid-row: span 2; margin: 2px 0 0; }
+  .galeri { grid-template-columns: 1fr 1fr; grid-template-rows: auto auto; } .galeri img:first-child { grid-row: auto; grid-column: span 2; aspect-ratio: 16/9; } .lokasi { padding: 26px 20px; gap: 30px; } .aksi > * { flex: 1 1 130px; }
+  footer { flex-wrap: wrap; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body data-view="eksterior">
+<canvas id="kanvas" tabindex="0" aria-label="Tampilan 3D vila. Geser untuk memutar, cubit atau gulir untuk mendekat."></canvas>
+<div class="vinyet"></div>
+<div id="tirai"></div>
+<header>
+  <h1><button onclick="scrollToPortal('hero')">Aurelia Lombok</button></h1>
+  <button class="taut" onclick="scrollToPortal()">Tentang Hotel</button>
+  <button class="taut opsi" onclick="scrollToPortal('harga')">Kamar &amp; Harga</button>
+  <button class="taut opsi" onclick="scrollToPortal('lokasi')">Lokasi</button>
+  <button class="utama" onclick="openBookingModal()">Pesan</button>
+</header>
+<div id="hero"></div>
+<div class="bawah">
+  <div class="cahaya" role="group" aria-label="Mode pencahayaan">
+    <button data-cahaya="siang" aria-pressed="false" onclick="setLighting('siang')">Siang Cerah</button>
+    <button data-cahaya="sunset" aria-pressed="true" onclick="setLighting('sunset')">Sunset Lombok</button>
+    <button data-cahaya="malam" aria-pressed="false" onclick="setLighting('malam')">Malam Romantis</button>
+  </div>
+  <button class="jelajah" onclick="scrollToPortal()">Jelajahi hotel</button>
+  <nav aria-label="Pilih tampilan 3D">
+    <button data-view="eksterior" aria-pressed="true" onclick="pilihTampilan('eksterior')">Eksterior</button>
+    <button data-view="kolam" aria-pressed="false" onclick="pilihTampilan('kolam')">Kolam</button>
+    <button data-view="ocean" aria-pressed="false" onclick="pilihTampilan('ocean')">Ocean View Suite</button>
+    <button data-view="villa" aria-pressed="false" onclick="pilihTampilan('villa')">Private Pool Villa</button>
+    <button data-view="lumbung" aria-pressed="false" onclick="pilihTampilan('lumbung')">Lumbung Heritage</button>
+  </nav>
+  <div class="alat">
+    <button id="mode-kursor" aria-pressed="true" onclick="toggleCursorFollow()">Mode Kursor: <b>ON</b></button>
+    <button onclick="openSettings()">Pengaturan</button>
+  </div>
+</div>
+
+<main id="portal">
+  <section id="tentang" tabindex="-1">
+    <div class="tentang">
+      <div>
+        <h2>Vila beratap alang-alang di antara bukit dan laut</h2>
+        <p>Aurelia Lombok berdiri di lereng landai dengan laut di sisi timurnya. Dinding batu alam, dek jati, dan kain tenun Sasak kami pilih karena memang berasal dari sini.</p>
+        <p>Pantai cukup ditempuh dengan jalan kaki. Di belakang vila, kebun kelapa langsung bertemu perbukitan.</p>
+      </div>
+      <img data-foto="vila" alt="Render 3D vila Aurelia Lombok dari halaman depan" width="960" height="600">
+    </div>
+    <dl class="angka kaca">
+      <div><dt>Tipe kamar dan villa</dt><dd>3</dd></div><div><dt>Rating tamu</dt><dd>4,9 / 5</dd></div><div><dt>Ke pantai</dt><dd>150 m</dd></div><div><dt>Ke bandara</dt><dd>± 75 menit</dd></div>
+    </dl>
+    <p class="contoh">Rating dan jarak di atas adalah data contoh.</p>
+  </section>
+
+  <section id="fasilitas" tabindex="-1">
+    <h2>Fasilitas unggulan</h2>
+    <ul class="fasilitas">
+      <li class="kaca"><svg viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="13" r="5"/><path d="M17 3v2M7 13H5M29 13h-2M10 6l1.400 1.400M24 6l-1.400 1.400M3 21h28M4 26c2.200 0 2.200 1.600 4.300 1.600S10.500 26 12.700 26s2.100 1.600 4.300 1.600 2.200-1.600 4.300-1.600 2.200 1.600 4.400 1.600S27.800 26 30 26"/></svg><h3>Infinity Pool Sunset</h3><p>Kolam 14 meter yang tepinya menyatu dengan laut, paling indah menjelang magrib.</p></li>
+      <li class="kaca"><svg viewBox="0 0 34 34" aria-hidden="true"><path d="M10 4v9a3.500 3.500 0 0 1-7 0V4M6.500 4v26M27 30V4c-4 1.500-6 6-6 13h6"/><path d="M13 30h5"/></svg><h3>Restoran &amp; Beach Club</h3><p>Ayam taliwang, plecing kangkung, dan ikan bakar dari nelayan setempat.</p></li>
+      <li class="kaca"><svg viewBox="0 0 34 34" aria-hidden="true"><path d="M17 28c-6 0-11-4-13-10 5 0 9 1.500 13 6 4-4.500 8-6 13-6-2 6-7 10-13 10Z"/><path d="M17 23c-4-5-4-12 0-18 4 6 4 13 0 18Z"/></svg><h3>Spa &amp; Wellness</h3><p>Pijat tradisional Sasak dan lulur rempah, di ruang spa atau di berugak.</p></li>
+      <li class="kaca"><svg viewBox="0 0 34 34" aria-hidden="true"><path d="M5 15C8 6 20 3 28 11c-8-1-15 0-23 4Z"/><path d="m16.500 12 5 17M3 29c5-3 10-3 14-1s9 2 14 0"/></svg><h3>Akses Pantai Pribadi</h3><p>Jalan setapak dari taman langsung ke pasir, lengkap dengan handuk dan payung.</p></li>
+      <li class="kaca"><svg viewBox="0 0 34 34" aria-hidden="true"><path d="M4 23v-6l4-8h15l6 8v6H4Z"/><path d="M4 17h25M15 9v8"/><circle cx="10" cy="24" r="3"/><circle cx="24" cy="24" r="3"/></svg><h3>Antar-Jemput Bandara</h3><p>Dijemput sopir kami di pintu kedatangan. Cukup kirim nomor penerbangan Anda.</p></li>
+      <li class="kaca"><svg viewBox="0 0 34 34" aria-hidden="true"><path d="M4 13c7.500-7 18.500-7 26 0M8.500 18c5-4.500 12-4.500 17 0M13 23c2.500-2 5.500-2 8 0"/><circle cx="17" cy="27.500" r="1"/></svg><h3>Wi-Fi Fiber</h3><p>Sambungan fiber di setiap kamar, dek kolam, dan berugak.</p></li>
+    </ul>
+  </section>
+
+  <section id="harga" tabindex="-1">
+    <h2>Kamar dan harga</h2>
+    <p class="antar">Setiap kamar bisa Anda masuki dalam 3D sebelum memesan.</p>
+    <div id="daftar-kamar"></div>
+    <p class="contoh">Harga, luas, dan fasilitas masih contoh.</p>
+  </section>
+
+  <section id="ulasan" tabindex="-1">
+    <h2>Galeri dan cerita tamu</h2>
+    <div class="galeri">
+      <img data-foto="senja" alt="Matahari terbenam di atas laut, dilihat dari tepi kolam" width="960" height="600"><img data-foto="teras" alt="Kursi santai dan payung di dek jati" width="960" height="600"><img data-foto="berugak" alt="Berugak beratap lumbung di taman" width="960" height="600">
+    </div>
+    <div class="ulasan">
+      <figure><blockquote>Anak-anak susah diajak keluar dari kolam. Kami yang dewasa betah di berugak sampai malam.</blockquote><figcaption>Rani, menginap 3 malam bersama keluarga</figcaption></figure>
+      <figure><blockquote>Bangun pagi, buka gorden, lautnya langsung kelihatan. Sarapannya agak siang, tapi plecingnya juara.</blockquote><figcaption>Dimas, menginap 2 malam</figcaption></figure>
+      <figure><blockquote>Penerbangan kami terlambat dua jam dan sopirnya tetap menunggu. Hal kecil begitu yang bikin ingin balik.</blockquote><figcaption>Maya dan Arif, menginap 4 malam</figcaption></figure>
+    </div>
+    <p class="contoh">Ulasan contoh untuk keperluan demo, bukan dari tamu sungguhan.</p>
+  </section>
+
+  <section id="lokasi" tabindex="-1">
+    <div class="lokasi kaca">
+      <div>
+        <h2>Lokasi dan kontak</h2>
+        <address>Jalan Raya Senggigi, Batu Layar<br>Lombok Barat, Nusa Tenggara Barat<br><span class="contoh">(alamat contoh)</span></address>
+        <div class="aksi"><a class="utama" id="wa-cepat" target="_blank" rel="noopener">WhatsApp reservasi</a><button class="garis" onclick="openBookingModal()">Isi form booking</button><a class="garis" id="arah" target="_blank" rel="noopener">Petunjuk arah</a></div>
+      </div>
+      <table class="jam"><tbody>
+        <tr><th scope="row">Resepsionis</th><td>24 jam</td></tr><tr><th scope="row">Check-in</th><td>mulai 14.00</td></tr><tr><th scope="row">Check-out</th><td>sampai 12.00</td></tr><tr><th scope="row">Restoran</th><td>07.00–22.00</td></tr><tr><th scope="row">Spa</th><td>10.00–20.00</td></tr><tr><th scope="row">Kolam</th><td>06.00–21.00</td></tr>
+      </tbody></table>
+    </div>
+  </section>
+  <footer><span>Aurelia Lombok, situs demo</span><button onclick="scrollToPortal('hero')">Kembali ke tampilan 3D</button></footer>
+</main>
+
+<aside id="panel" role="dialog" aria-labelledby="judul-panel" inert>
+  <div class="atas"><h2 id="judul-panel">Pesan kamar</h2><button class="tutup" onclick="closeBookingModal()">Tutup</button></div>
+  <form id="form" onsubmit="kirimBooking(event)" novalidate>
+    <label>Nama<input id="nama" type="text" autocomplete="name" required pattern=".*\S.*"></label>
+    <label>Nomor WhatsApp<input id="wa" type="tel" autocomplete="tel" required pattern="[0-9+ \-]{9,18}" placeholder="0812 3456 7890"></label>
+    <label>Tipe kamar<select id="kamar" onchange="pilihKamarBooking()"></select></label>
+    <div class="dua">
+      <label>Check-in<input id="masuk" type="date" required onchange="ubahPesanan()"></label>
+      <label>Check-out<input id="keluar" type="date" required onchange="ubahPesanan()"></label>
+    </div>
+    <label>Jumlah tamu<input id="tamu" type="number" min="1" value="2" required onchange="ubahPesanan()"><small id="maks"></small></label>
+    <label>Catatan (opsional)<textarea id="catatan" rows="2" maxlength="500" placeholder="Jam tiba, alergi makanan, permintaan khusus"></textarea></label>
+    <div class="jumlah"><p id="hitung"></p><strong id="total"></strong></div>
+    <button class="utama" id="kirim" type="submit">Kirim pesanan</button>
+    <p class="catat">Tarif masih contoh.</p>
+  </form>
+  <div id="hasil" hidden tabindex="-1">
+    <p id="status"></p>
+    <p id="ringkas"></p>
+    <a class="utama" id="buka-wa" target="_blank" rel="noopener">Buka WhatsApp</a>
+    <button class="garis" onclick="ubahLagi()">Ubah pesanan</button>
+    <p class="catat" id="tanpa-nomor">Nomor hotel belum diisi di situs demo ini, jadi WhatsApp akan meminta Anda memilih kontak.</p>
+  </div>
+</aside>
+
+<aside id="settings" role="dialog" aria-labelledby="judul-settings" inert>
+  <div class="atas"><h2 id="judul-settings">Pengaturan</h2><button class="tutup" onclick="closeSettings()">Tutup</button></div>
+  <form id="form-set" onsubmit="saveSettings(event)" novalidate>
+    <label>Alamat WhatsApp Gateway<input id="set-gateway" type="url" pattern="https?://.+" placeholder="http://localhost:3000/send-message"><small>Kosongkan bila pesanan selalu dibuka lewat wa.me.</small></label>
+    <label>Nomor WhatsApp hotel<input id="set-nomor" type="tel" pattern="[0-9+ \-]{9,18}" placeholder="0812 3456 7890"></label>
+    <div class="flex flex-col gap-2.5">
+      <button class="utama" type="submit">Simpan</button>
+      <button class="garis" type="button" onclick="checkGateway()">Cek server</button>
+    </div>
+    <p id="set-status" class="mt-3 min-h-6 text-sm" role="status"></p>
+  </form>
+  <label class="mt-4">Kualitas gambar<select onchange="gantiKualitas(this.value)">
+    <option value="auto">Otomatis</option><option value="tinggi">Tinggi</option><option value="sedang">Sedang</option><option value="ringan">Ringan</option>
+  </select></label>
+  <p class="catat">Alamat dan nomor disimpan di browser ini saja.</p>
+</aside>
+<div id="muat" role="status"><b>Aurelia Lombok</b><i><span id="muat-bar"></span></i><span id="muat-teks">Menyiapkan</span></div>
+<script type="module" onerror="document.getElementById('muat').classList.add('gagal');document.getElementById('muat-teks').textContent='Pustaka 3D gagal diunduh. Periksa koneksi internet, lalu muat ulang halaman ini.'">
+/*BUNDLE*/
+</script>
+</body>
+</html>
